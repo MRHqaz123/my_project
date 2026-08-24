@@ -480,7 +480,136 @@ void print_menu(void)
 
 int main()
 {
+    seq_list_t list;
+    fail_list_t link;
+    undo_stack_t stack;
+
+    int choice;
     
+    while(1)
+    {
+        print_menu();
+        printf("请选择功能：");
+
+        if((scanf("%d", &choice) != 1))
+        {
+            while(getchar() != '\n');
+            printf("输入错误，请重新输入:");
+            continue;
+        }
+
+        if(choice == 1)  // 添加学生
+        {
+            student_t stu;
+            
+            printf("请输入添加学生学号：");
+            int ID = 0;
+            scanf("%d", &ID);
+            
+            printf("请输入学生名字：");
+            char name[100];
+            scanf("%s", &name);
+
+            printf("请输入学生5门成绩(用空格隔开):");
+            int scores[5] = {0};
+            scanf("%d %d %d %d %d", &scores[0], &scores[1], &scores[2], &scores[3], &scores[4]);
+
+            student_init(ID, name, scores[]);
+
+            if(seq_insert(&list, &stu) == 0)
+            {
+                undo_push(&stack, OP_ADD, stu, ID);
+                printf("学生 %s 添加成功", stu.name);
+            }
+            else
+            {
+                printf("添加失败，学号重复或容量不足");
+                break;
+            }
+        }
+
+        else if(choice == 2) // 删除学生
+        {
+            int ID;
+            printf("请输入删除学生ID: ");
+            scanf("%d", &ID);
+            whiel(getchar() != '\n');
+
+            student_t delete_stu;
+            if(seq_find_by_id(&list, ID, &delete_stu) == 0)
+            {
+                if(seq_delete(&list, ID, &delete_stu) == 0)
+                {
+                    int hasfail = 0;
+                
+                    for(int i=0; i<5; i++)
+                    {
+                        if(delete_stu.scores[i] < 60)
+                        {
+                            hasfail = 1;
+                            break;
+                        }
+                    }
+
+                    if(hasfail == 1)
+                    {
+                        fail_add(&link, ID);
+                    }
+                    undo_push(&stack, OP_DEL, &delete_stu, ID);
+                    printf("学号 %d 学生删除成功\n", ID);
+                    continue;
+                }
+                else
+                {
+                    printf("删除失败！\n");
+                }
+            }
+            else
+            {
+                printf("学号不存在!\n");
+            }
+            continue;
+        }
+
+        else if(choice == 3) // 修改学生信息
+        {
+
+        }
+
+        else if(choice == 4) // 查找学生
+        {
+
+        }
+
+        else if(choice == 5) // 显示所有学生
+        {
+
+        }
+
+        else if(choice == 6) // 显示补考名单
+        {
+
+        }
+
+        else if(choice == 7) // 撤销上一步操作
+        {
+
+        }
+
+        else if(choice == 8) // 退出
+        {
+            break;
+        }
+
+    }
+
+
+
+
+
+
+
+
     return 0;
 }
 
