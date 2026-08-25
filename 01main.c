@@ -484,10 +484,15 @@ int main()
     fail_list_t link;
     undo_stack_t stack;
 
+    seq_init(&list);
+    fail_init(&link);
+    undo_init(&stack);
+
     int choice;
     
     while(1)
     {
+        printf("\n\n");
         print_menu();
         printf("请选择功能：");
 
@@ -495,6 +500,7 @@ int main()
         {
             while(getchar() != '\n');
             printf("输入错误，请重新输入:");
+        
             continue;
         }
 
@@ -508,23 +514,33 @@ int main()
             
             printf("请输入学生名字：");
             char name[100];
-            scanf("%s", &name);
+            scanf("%s", name);
 
             printf("请输入学生5门成绩(用空格隔开):");
             int scores[5] = {0};
-            scanf("%d %d %d %d %d", &scores[0], &scores[1], &scores[2], &scores[3], &scores[4]);
-
-            student_init(ID, name, scores[]);
+            for(int i=0; i<5; i++)
+                {
+                    scanf("%d", &scores[i]);
+                }
+         
+            stu = student_init(ID, name, scores);
 
             if(seq_insert(&list, &stu) == 0)
             {
-                undo_push(&stack, OP_ADD, stu, ID);
+                undo_push(&stack, OP_ADD, &stu, ID);
                 printf("学生 %s 添加成功", stu.name);
+
+                while(getchar() != '\n');
+
+                continue;
             }
             else
             {
                 printf("添加失败，学号重复或容量不足");
-                break;
+                
+                while(getchar() != '\n');
+
+                continue;
             }
         }
 
@@ -533,7 +549,7 @@ int main()
             int ID;
             printf("请输入删除学生ID: ");
             scanf("%d", &ID);
-            whiel(getchar() != '\n');
+            while(getchar() != '\n');
 
             student_t delete_stu;
             if(seq_find_by_id(&list, ID, &delete_stu) == 0)
@@ -557,15 +573,21 @@ int main()
                     }
                     undo_push(&stack, OP_DEL, &delete_stu, ID);
                     printf("学号 %d 学生删除成功\n", ID);
+                    
+                    while(getchar() != '\n');
+
                     continue;
                 }
                 else
                 {
+                    while(getchar() != '\n');
+
                     printf("删除失败！\n");
                 }
             }
             else
             {
+                while(getchar() != '\n');
                 printf("学号不存在!\n");
             }
             continue;
@@ -573,27 +595,175 @@ int main()
 
         else if(choice == 3) // 修改学生信息
         {
+            int ID;
+            printf("请输入要修改的学生ID：");
+            scanf("%d", &ID);
 
+            student_t modify_stu;
+
+            if(seq_find_by_id(&list, ID, &modify_stu) == 0)
+            {
+                undo_push(&stack, OP_MOD, &modify_stu, ID);
+
+                if(seq_delete(&list, ID, &modify_stu) == 0)
+                {
+                    char name[100];
+                    int scores[5];
+
+                    printf("请输入要修改的姓名：");
+                    scanf("%s", name);
+
+                    printf("请输入5门成绩: ");
+                    for(int i=0; i<5; i++)
+                    {
+                        scanf("%d", &scores[i]);
+                    }
+
+                    modify_stu = student_init(ID, name, scores);
+
+                    if(seq_insert(&list, &modify_stu) == 0)
+                    {
+                        printf("修改成功!\n");
+                     
+                        while(getchar() != '\n');
+                     
+                        continue;
+                    }
+                    else
+                    {
+                        printf("修改失败!请重试\n");
+                       
+                        while(getchar() != '\n');
+
+                        continue;
+                    }
+
+                }
+                else
+                {
+                    printf("删除失败，请重试\n");
+                    
+                    while(getchar() != '\n');
+                    
+                    continue;
+                }
+                
+            }
+            else
+            {
+                printf("未找到该学号\n");
+
+                while(getchar() != '\n');
+               
+                continue;
+            }
+        
+        
         }
 
         else if(choice == 4) // 查找学生
         {
+            int ID = 0;
+            printf("请输入要查找学生学号：");
+            scanf("%d", &ID);
 
+            student_t stu;
+
+            if(seq_find_by_id(&list, ID, &stu) == 0)
+            {
+                printf("该学生信息如下：\n");
+
+                printf("学号：%d\n", ID);
+
+                printf("姓名：%s\n", stu.name);
+
+                printf("5门成绩：");
+                for(int i=0; i<5; i++)
+                {
+                    printf("%d ", stu.scores[i]);
+                }
+                printf("\n");
+
+                while(getchar() != '\n');
+
+                continue;
+
+            }
+            else
+            {
+                printf("该学号学生不存在！请重试");
+
+                while(getchar() != '\n');
+
+                continue;
+            }
         }
 
         else if(choice == 5) // 显示所有学生
         {
+            seq_list_t sort_stu;
+
+            seq_init(&sort_stu);
+
+            if(seq_sort_by_avg(&list, &sort_stu) == 0)
+            {
+                seq_display(&sort_stu);
+
+                continue;
+            }
+            else
+            {
+                printf("失败，请重试！\n");
+
+                while(getchar() != '\n');
+
+                continue;
+            }
 
         }
 
         else if(choice == 6) // 显示补考名单
         {
+            fail_display(&link);
 
+            while(getchar() != '\n');
+
+            continue;
         }
 
         else if(choice == 7) // 撤销上一步操作
         {
+            undo_item_t item;
 
+            if(undo_pop(&stack, &item) == 0)
+            {
+                if(item.type == OP_ADD)
+                {
+                    seq_delete(&list, item.old_data.id, &item.old_data);
+                }
+                else if(item.type == OP_DEL)
+                {
+                    seq_insert(&list, &item.old_data);
+                    fail_remove(&link, item.old_data.id);
+                }
+                else if(item.type == OP_MOD)
+                {
+                    seq_update(&list, item.old_data.id,&item.old_data);
+                }
+
+                while(getchar() != '\n');
+
+                continue;
+
+            }
+            else
+            {
+                printf("操作失败，请重试!\n");
+
+                while(getchar() != '\n');
+
+                continue;
+            }
         }
 
         else if(choice == 8) // 退出
@@ -602,26 +772,6 @@ int main()
         }
 
     }
-
-
-
-
-
-
-
-
+ 
     return 0;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

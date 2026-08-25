@@ -5,7 +5,7 @@
 typedef struct 
 {
     int id;
-    char name[20];
+    char name[100];
     int scores[5];
     float avg;
 }student_t;
