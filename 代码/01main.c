@@ -8,8 +8,6 @@
 #include "05stack.h"
 #include "06common.h"
 
-
-
 //  seq_list
 // 初始化顺序表  容量为10
 int seq_init(seq_list_t *list)
@@ -19,9 +17,11 @@ int seq_init(seq_list_t *list)
         return -ENOMEM;
     }
     
-    list->length = 0;
-    list->capacity = 10;
-    list->data = (student_t *)malloc(list->capacity * sizeof(student_t));
+    list->length = 0;     // 初始化长度为0
+    list->capacity = 10;  // 默认初始容量为10
+
+    // 为data分配内存，大小为 capacity 个 student_t 类型的大小
+    list->data = (student_t *)malloc(list->capacity * sizeof(student_t)); 
 
     if(list->data != NULL)
     {
@@ -59,6 +59,7 @@ int seq_insert(seq_list_t *list, const student_t *stu)
     if(list == NULL || stu == NULL)
         return -ENOMEM;
 
+    // 判断 长度是否大于等于容量，如果成立则说明内存已满。需要realloc进行扩容
     if(list->length >= list->capacity)
     {
         int new_capacity = list->capacity * 2;
@@ -68,7 +69,7 @@ int seq_insert(seq_list_t *list, const student_t *stu)
         {
             return -ENOMEM;
         }
-        list->data = newdata;
+        list->data = newdata; 
         list->capacity = new_capacity;    
     }  
 
@@ -703,12 +704,10 @@ int main()
         {
             seq_list_t sort_stu;
 
-            seq_init(&sort_stu);
-
             if(seq_sort_by_avg(&list, &sort_stu) == 0)
             {
                 seq_display(&sort_stu);
-
+                seq_destroy(&sort_stu);
                 continue;
             }
             else
@@ -773,5 +772,7 @@ int main()
 
     }
  
+    seq_destroy(&list);
+    fail_destroy(&link);
     return 0;
 }
