@@ -1,0 +1,16 @@
+# 忽略编译产物
+*.o
+*.out
+*.elf
+*.bin
+*.hex
+*.axf
+
+# 忽略编译目录
+build/
+Objects/
+Listings/
+
+# 忽略编辑器配置
+.vscode/
+.idea/录

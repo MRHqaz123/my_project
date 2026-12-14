@@ -1,0 +1,105 @@
+#include "wave.h"
+#include "tlv5618.h"
+#include "delay.h"
+#include "dac_dma.h"
+
+static	TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;
+static	NVIC_InitTypeDef		NVIC_InitStructure;
+
+#define DDS_FS		200000UL
+#define DDS_SHIFT   24
+
+static volatile uint32_t s_phase = 0;
+static volatile uint32_t s_phase_inc = 0;
+
+void dds_set_freq(uint32_t f_out)
+{
+	if(f_out == 0)
+	{
+		s_phase_inc = 0;
+		return;
+	}
+	s_phase_inc = (uint32_t)(((uint64_t)f_out << 32) / DDS_FS);
+}
+
+uint16_t dds_next_index(void)
+{
+	s_phase += s_phase_inc;
+	return (uint16_t)(s_phase >> DDS_SHIFT);
+}
+
+static uint32_t calc_arr(uint32_t freq, uint16_t n_points)
+{
+	uint32_t arr;
+	
+	if(output_get_mode() == OUT_TLV_ONLY)
+		arr = 84000000 / DDS_FS;
+	else
+		arr = 84000000 / ((uint32_t)freq * n_points);
+	
+	if(arr < 3)
+		arr = 3 - 1;
+	if(arr > 65536)
+		arr = 65536 - 1;
+	return arr;
+}
+
+
+void wave_start(uint32_t freq, uint16_t n_points)
+{
+	RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM6, ENABLE);
+	TLV5618_CS_H();
+	
+	uint32_t arr = 84000000 / ((uint32_t)freq * n_points);
+	if(arr < 3) 
+		arr = 3;
+	if(arr > 65536)
+		arr = 65536;
+	arr -= 1;
+	
+	TIM_TimeBaseInitStructure.TIM_Prescaler = 0; // 预分频为0 ， 频率为84MHz
+	TIM_TimeBaseInitStructure.TIM_Period = (uint16_t)arr;
+	TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up;  // 向上计数
+	TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1; 
+	TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;
+	TIM_TimeBaseInit(TIM6, &TIM_TimeBaseInitStructure);
+	
+	TIM_SelectOutputTrigger(TIM6, TIM_TRGOSource_Update);
+	
+	TIM_ITConfig(TIM6, TIM_IT_Update, DISABLE);
+	
+	NVIC_InitStructure.NVIC_IRQChannel = TIM6_DAC_IRQn;
+	NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0x01;
+	NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0x01;
+	NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+	NVIC_Init(&NVIC_InitStructure);
+
+	s_phase = 0;
+	dds_set_freq(freq);
+	
+	TIM_Cmd(TIM6, ENABLE);
+}
+
+void wave_set_freq(uint32_t freq, uint16_t n_points)
+{
+	if(freq == 0 || n_points == 0)
+		return;
+	
+	if(output_get_mode() == OUT_TLV_ONLY)
+	{
+		dds_set_freq(freq);
+	}
+	else
+	{
+		uint32_t arr = 84000000 / ((uint32_t)freq * n_points);
+		
+		if(arr < 3) 
+			arr = 3;
+		if(arr > 65536)
+			arr = 65536;
+		arr -= 1;
+		
+		TIM6->ARR = (uint16_t)(arr);
+	}
+	
+}
